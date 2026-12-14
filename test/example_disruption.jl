@@ -524,7 +524,7 @@ function kinetic_terms(
     # of f_hot (DREAM's default, py/DREAM/Settings/Equations/DistributionFunction.py:67) and the
     # case script out of f_re (disruption_kinetic.py:458-464)
     # the plasma of the iterate at compat = dream: the case's nonlinear solver
-    # (generate.py:273), a choice of the case
+    # (generate.py:273, disruption_kinetic.py:477), a choice of the case
     term_options = if compat === :dream
         (; DREAM_OPTIONS.fokker_planck_term..., lagged = ())
     else

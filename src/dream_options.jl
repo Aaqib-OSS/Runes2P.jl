@@ -67,9 +67,10 @@ holds none, it takes `true`. So a run passes `false` to both.
 
 The plasma in the collisions of a distribution (`lagged` of [`FokkerPlanckTerm`](@ref))
 follows the type of DREAM's solver, so no group holds it. `lagged = ()` takes the plasma of
-the iterate, as DREAM's nonlinear solver does. `lagged = :all` takes the plasma of the
+the iterate, as DREAM's nonlinear solver does. `lagged = :all` takes the plasma unknowns of the
 start of the step, as DREAM's default linearly implicit solver (`Solver.LINEAR_IMPLICIT`)
-does.
+does. Its prescribed quantities are those of the time of the evaluation, where DREAM takes
+them at the start of the step too.
 
 DREAM's behaviour in three places is a choice of a term or a row, not a keyword, so no group
 holds it:
