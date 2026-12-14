@@ -18,8 +18,9 @@ A keyword after the group overrides the value of the group.
 The groups hold two kinds of option. The first is behaviour that DREAM's code fixes, with no
 setting in DREAM. The second is the defaults of DREAM's Python interface
 (`py/DREAM/Settings/`). A value that a DREAM case sets for itself is in no group, such as
-its advection scheme or its threshold of the hot region (`setHotRegionThreshold`). The
-caller adds such a value as a keyword after the group.
+an advection scheme other than the default of the interface or its threshold of the hot
+region (`setHotRegionThreshold`). The caller adds such a value as a keyword after the
+group.
 
 | Group | Passed to | Keywords | Used by the comparisons with DREAM |
 |---|---|---|---|
@@ -38,7 +39,7 @@ caller adds such a value as a keyword after the group.
 | `mkl_pardiso` | [`MKLPardiso`](@ref) | `refinement_steps = 10` | no |
 
 The last column says whether the comparison tests with DREAM build their systems with the
-group. The docs page [Defaults that differ](@ref) gives the default of Runes2P, DREAM's
+group. The section [Defaults that differ](@ref) of the docs page *Departures from DREAM* gives the default of Runes2P, DREAM's
 behaviour and its source for each keyword. The defaults of DREAM's Python interface in the
 groups are these:
 
@@ -56,8 +57,9 @@ DREAM's `f_re` on a grid from `p = 0` has no flux through `p = 0`
 grid therefore takes the group `fokker_planck_operator`, with `p_lower_boundary = :interface`
 after it.
 
-Both [`fokker_planck_operator`](@ref) and [`FokkerPlanckTerm`](@ref) take `synchrotron`. A
-run passes `false` to both, so that the loss stays off in the operator and in the term.
+Both [`fokker_planck_operator`](@ref) and [`FokkerPlanckTerm`](@ref) take `synchrotron`.
+Without the keyword, the term takes the value that the operator holds, and `true` for an
+operator that holds none, so a run passes `false` to both.
 
 DREAM's behaviour in three places is a choice of a term or a row, not a keyword, so no group
 holds it:
@@ -70,10 +72,10 @@ holds it:
   the radial transport of a distribution does not enter. DREAM's fully kinetic mode has no
   total energy of the electrons ([`total_energy_equation`](@ref)).
 
-The floor of a temperature unknown is set where the plasma is built, by a floor of
-[`PlasmaFromUnknowns`](@ref) or a [`LowerLimit`](@ref), so no group holds it. The behaviours
-of the section [Behaviour without an option for DREAM's](@ref) of the same docs page have
-no option at all.
+The floor of a temperature unknown is set where the plasma or the unknown is built, by a
+floor of [`PlasmaFromUnknowns`](@ref) or a [`LowerLimit`](@ref), so no group holds it. The
+behaviours of the section [Behaviour without an option for DREAM's](@ref) of the same docs
+page have no option that gives DREAM's behaviour.
 """
 const DREAM_OPTIONS = (
     collision_settings = (bremsstrahlung = :neglect, bremsstrahlung_diffusion = :dream,

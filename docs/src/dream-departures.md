@@ -18,7 +18,7 @@ A cell that ends with "(note)" has a note under its table, which gives the detai
 The last column names the group of each row.
 A run takes DREAM's behaviour by passing each group where its options go, and adds the settings of its case after the group.
 Two rows are a choice of a term instead of a keyword.
-The floor of a temperature is set where the plasma is built, so it has no group.
+The floor of a temperature is set where the plasma or the unknown is built, so it has no group.
 
 | Topic | Runes2P default | DREAM | Option for DREAM's behaviour | Group of [`DREAM_OPTIONS`](@ref) |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@ The floor of a temperature is set where the plasma is built, so it has no group.
 | Newton matrix of a linear system | assembled and factorized once per step | every iteration | `reuse_linear_matrix = false` of [`NewtonSolver`](@ref) | `newton_solver` |
 | negative entries of a kinetic unknown at convergence | one more Newton iteration for the schemes of [`POLISHED_SCHEMES`](@ref) | none | `polish_negatives = false` of [`NewtonSolver`](@ref) | `newton_solver` |
 | iterative refinement of MKL PARDISO | none, `refinement_steps = 0` of [`MKLPardiso`](@ref) | up to 10 steps per solve (`fvm/Solvers/MIMKL.cpp`) | `MKLPardiso(refinement_steps = 10)` | `mkl_pardiso` |
-| floor of a temperature unknown | [`DEFAULT_TEMPERATURE_FLOOR`](@ref) ([`fluid_temperature_floors`](@ref)) | damped towards zero | a lower floor of [`PlasmaFromUnknowns`](@ref) or a [`LowerLimit`](@ref) | none: set where the plasma is built |
+| floor of a temperature unknown | [`DEFAULT_TEMPERATURE_FLOOR`](@ref) ([`fluid_temperature_floors`](@ref)) | damped towards zero | a lower floor of [`PlasmaFromUnknowns`](@ref) or a [`LowerLimit`](@ref) | none: set where the plasma or the unknown is built |
 
 The sources of the values of Runes2P in the table are these.
 
