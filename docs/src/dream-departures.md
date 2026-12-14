@@ -11,36 +11,39 @@ The page [Comparison with DREAM](dream-comparison.md) gives the features of DREA
 ## Defaults that differ
 
 Each row names the default of Runes2P and the option that gives DREAM's behaviour.
+[`DREAM_OPTIONS`](@ref) holds these options in one place, a group of keywords per constructor, and the last column names the group of each row.
+A run takes DREAM's behaviour by passing each group to its constructor, and adds the settings of its case after it.
+Two rows are a choice of a term instead of a keyword, and the floor of a temperature has no group.
 The reasons of the defaults that are choices of this package are on [Choices of this package](choices.md).
 A cell that ends with "(note)" has a note under its table, which gives the detail.
 
-| Topic | Runes2P default | DREAM | Option for DREAM's behaviour |
-|---|---|---|---|
-| interpolation of ``f`` in ``p`` and ``\xi`` | exponential fitting in [`fokker_planck_operator`](@ref) | centred interpolation | `scheme = :central` |
-| boundary at ``p_\mathrm{max}`` | `p_upper_boundary = :f_zero` in [`fokker_planck_operator`](@ref) | `BC_PHI_CONST` | `p_upper_boundary = :constant_flux` |
-| synchrotron loss | on | off | `synchrotron = false` |
-| bremsstrahlung stopping power | on | off | `bremsstrahlung = :neglect` |
-| bremsstrahlung in the energy diffusion | a pure drag | the whole ``ν_s`` diffused | `bremsstrahlung_diffusion = :dream` |
-| constant of the stopping power | ``4/3`` of the formula 4BN of Koch and Motz | ``1`` | `bremsstrahlung_constant = :dream` |
-| ion sizes of partial screening | Table 1 of Hesslow et al. (note) | a lookup that shifts the sizes from Ar¹⁷⁺ on | `ion_size_table = :dream` |
-| momenta of partial screening | above the excitation energy of each charge state | all momenta | `screening_window = :dream` |
-| knock-on pitch | integrated over the cell pair, primary averaged over its cell | both at the cell centres | `dream_compatible = true` of [`KnockOnOperator`](@ref) |
-| current of a distribution | ``f`` linear across a pitch cell | ``f`` constant over a pitch cell | `pitch_rule = :cell_center` |
-| flux between the two grids | by the overlap cells of the pitch grids | interpolated in pitch | `pitch_mapping = :dream` |
-| flux through ``p = 0`` on a runaway grid from ``p = 0`` | `p_zero_boundary = :outflow` of [`fokker_planck_operator`](@ref) (note) | none | `p_zero_boundary = :zero_flux`, set by the caller |
-| Rechester–Rosenbluth coefficient ``D = \pi q R_0 v_\parallel (\delta B/B)^2`` | safety factor and major radius as inputs | ``q = 1`` and ``R_0 = 1`` m in a cylinder | `safety_factor = 1`, `major_radius = 1` |
-| heating of the cold electrons by a runaway grid | [`free_electron_energy_transfer_term`](@ref) (note) | the moment ``m_e c\, v p\, \nu_s f`` at the cell centres | [`FrictionEnergyTransferTerm`](@ref) in place of the default |
-| radiated power of the ions | line and recombination radiation, the binding energy of ionization and recombination | line radiation, the ionization loss and Gould's bremsstrahlung | `radiation = :dream` of [`RadiatedPowerTerm`](@ref), with `bremsstrahlung_corrections = :dream` for DREAM's corrections |
-| relativistic corrections of Gould's bremsstrahlung, the coefficients of ``T/m_ec^2`` | ``11/24`` and ``5(44 - 3\pi^2)/(24\sqrt{2})`` ([`GOULD_ION_CORRECTION`](@ref), [`GOULD_ELECTRON_CORRECTION`](@ref)) (note) | ``19/24`` and ``5(44 - 3\pi^2)/(8\sqrt{2})`` | `bremsstrahlung_corrections = :dream` |
-| cross sections of the kinetic ionization | CHIANTI's for H, D, T, Ne and Ar, DREAM's for the other elements | DREAM's fits | `form = :dream` |
-| ionization at the hot threshold | the fluid coefficient below the threshold, `kinetic_ionization` of [`IonRateTerm`](@ref) | the whole ADAS rate next to the kinetic term | [`IonRateTerm`](@ref) without `kinetic_ionization` |
-| Coulomb logarithm among the ions | the ion-ion logarithm of the NRL Plasma Formulary, with the temperature of each species | one logarithm with ``T_e`` | `ion_coulomb_logarithm = :dream` of [`IonEnergyExchangeTerm`](@ref) |
-| ion masses | nuclear masses of H, D and T, standard atomic weights otherwise | standard atomic weights up to ``Z = 40``, ``2.3\,Z`` u beyond | `mass_table = :dream` |
-| charge states in the collisions of ``f`` | those of the start of the step, `lagged = :ions` | those of the iterate with their Jacobian columns | `lagged = ()` |
-| Newton matrix of a linear system | assembled and factorized once per step | every iteration | `reuse_linear_matrix = false` of [`NewtonSolver`](@ref) |
-| negative entries of a kinetic unknown at convergence | one more Newton iteration for the schemes of [`POLISHED_SCHEMES`](@ref) | none | `polish_negatives = false` of [`NewtonSolver`](@ref) |
-| iterative refinement of MKL PARDISO | none, `refinement_steps = 0` of [`MKLPardiso`](@ref) | up to 10 steps per solve (`fvm/Solvers/MIMKL.cpp`) | `MKLPardiso(refinement_steps = 10)` |
-| floor of a temperature unknown | [`DEFAULT_TEMPERATURE_FLOOR`](@ref) ([`fluid_temperature_floors`](@ref)) | damped towards zero | a lower floor of [`PlasmaFromUnknowns`](@ref) or a [`LowerLimit`](@ref) |
+| Topic | Runes2P default | DREAM | Option for DREAM's behaviour | Group of [`DREAM_OPTIONS`](@ref) |
+|---|---|---|---|---|
+| interpolation of ``f`` in ``p`` and ``\xi`` | exponential fitting in [`fokker_planck_operator`](@ref) | centred interpolation | `scheme = :central` | `fokker_planck_operator`, `runaway_operator` |
+| boundary at ``p_\mathrm{max}`` | `p_upper_boundary = :f_zero` in [`fokker_planck_operator`](@ref) | `BC_PHI_CONST` | `p_upper_boundary = :constant_flux` | `fokker_planck_operator`, `runaway_operator` |
+| synchrotron loss | on | off | `synchrotron = false` | `fokker_planck_operator`, `runaway_operator`, `fokker_planck_term` |
+| bremsstrahlung stopping power | on | off | `bremsstrahlung = :neglect` | `collision_settings` |
+| bremsstrahlung in the energy diffusion | a pure drag | the whole ``ν_s`` diffused | `bremsstrahlung_diffusion = :dream` | `collision_settings` |
+| constant of the stopping power | ``4/3`` of the formula 4BN of Koch and Motz | ``1`` | `bremsstrahlung_constant = :dream` | `collision_settings` |
+| ion sizes of partial screening | Table 1 of Hesslow et al. (note) | a lookup that shifts the sizes from Ar¹⁷⁺ on | `ion_size_table = :dream` | `collision_settings` |
+| momenta of partial screening | above the excitation energy of each charge state | all momenta | `screening_window = :dream` | `collision_settings` |
+| knock-on pitch | integrated over the cell pair, primary averaged over its cell | both at the cell centres | `dream_compatible = true` of [`KnockOnOperator`](@ref) | `knock_on_operator` |
+| current of a distribution | ``f`` linear across a pitch cell | ``f`` constant over a pitch cell | `pitch_rule = :cell_center` | `current_moment_term` |
+| flux between the two grids | by the overlap cells of the pitch grids | interpolated in pitch | `pitch_mapping = :dream` | `momentum_interface_term` |
+| flux through ``p = 0`` on a runaway grid from ``p = 0`` | `p_zero_boundary = :outflow` of [`fokker_planck_operator`](@ref) (note) | none | `p_zero_boundary = :zero_flux`, set by the caller | `runaway_operator` |
+| Rechester–Rosenbluth coefficient ``D = \pi q R_0 v_\parallel (\delta B/B)^2`` | safety factor and major radius as inputs | ``q = 1`` and ``R_0 = 1`` m in a cylinder | `safety_factor = 1.0`, `major_radius = 1.0` | `rechester_rosenbluth` |
+| heating of the cold electrons by a runaway grid | [`free_electron_energy_transfer_term`](@ref) (note) | the moment ``m_e c\, v p\, \nu_s f`` at the cell centres | [`FrictionEnergyTransferTerm`](@ref) in place of the default | none: a choice of term |
+| radiated power of the ions | line and recombination radiation, the binding energy of ionization and recombination | line radiation, the ionization loss and Gould's bremsstrahlung | `radiation = :dream` of [`RadiatedPowerTerm`](@ref), with `bremsstrahlung_corrections = :dream` for DREAM's corrections | `radiated_power_term` |
+| relativistic corrections of Gould's bremsstrahlung, the coefficients of ``T/m_ec^2`` | ``11/24`` and ``5(44 - 3\pi^2)/(24\sqrt{2})`` ([`GOULD_ION_CORRECTION`](@ref), [`GOULD_ELECTRON_CORRECTION`](@ref)) (note) | ``19/24`` and ``5(44 - 3\pi^2)/(8\sqrt{2})`` | `bremsstrahlung_corrections = :dream` | `radiated_power_term` |
+| cross sections of the kinetic ionization | CHIANTI's for H, D, T, Ne and Ar, DREAM's for the other elements | DREAM's fits | `ionization_cross_section_form = :dream` | `kinetic_ionization_term` |
+| ionization at the hot threshold | the fluid coefficient below the threshold, `kinetic_ionization` of [`IonRateTerm`](@ref) | the whole ADAS rate next to the kinetic term | [`IonRateTerm`](@ref) without `kinetic_ionization` | none: a choice of term |
+| Coulomb logarithm among the ions | the ion-ion logarithm of the NRL Plasma Formulary, with the temperature of each species | one logarithm with ``T_e`` | `ion_coulomb_logarithm = :dream` of [`IonEnergyExchangeTerm`](@ref) | `ion_energy_exchange_term` |
+| ion masses | nuclear masses of H, D and T, standard atomic weights otherwise | standard atomic weights up to ``Z = 40``, ``2.3\,Z`` u beyond | `mass_table = :dream` | `ion_energy_exchange_term` |
+| charge states in the collisions of ``f`` | those of the start of the step, `lagged = :ions` | those of the iterate with their Jacobian columns | `lagged = ()` | `fokker_planck_term` |
+| Newton matrix of a linear system | assembled and factorized once per step | every iteration | `reuse_linear_matrix = false` of [`NewtonSolver`](@ref) | `newton_solver` |
+| negative entries of a kinetic unknown at convergence | one more Newton iteration for the schemes of [`POLISHED_SCHEMES`](@ref) | none | `polish_negatives = false` of [`NewtonSolver`](@ref) | `newton_solver` |
+| iterative refinement of MKL PARDISO | none, `refinement_steps = 0` of [`MKLPardiso`](@ref) | up to 10 steps per solve (`fvm/Solvers/MIMKL.cpp`) | `MKLPardiso(refinement_steps = 10)` | `mkl_pardiso` |
+| floor of a temperature unknown | [`DEFAULT_TEMPERATURE_FLOOR`](@ref) ([`fluid_temperature_floors`](@ref)) | damped towards zero | a lower floor of [`PlasmaFromUnknowns`](@ref) or a [`LowerLimit`](@ref) | none |
 
 The sources of the values of Runes2P in the table are these.
 

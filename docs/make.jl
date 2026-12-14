@@ -90,7 +90,7 @@ const CATEGORIES = [
          ("time_stepping", "Time stepping", ["solvers/time_stepping.jl", "solvers/legs.jl"]),
          ("interval_updates", "Updates between intervals", ["solvers/interval_updates.jl", "solvers/transport_update.jl"]),
          ("checkpoints", "Checkpoints and progress log", ["solvers/checkpoint.jl", "solvers/progress_log.jl"]),
-         ("settings", "Run settings", ["settings.jl"]),
+         ("settings", "Run settings and DREAM's options", ["settings.jl", "dream_options.jl"]),
      ]),
 ]
 #! format: on
@@ -199,7 +199,7 @@ const API_PAGES = [write_category(category) for category in CATEGORIES]
 # every source file with docstrings is on a page (the module docstring of Runes2P.jl is on
 # the home page)
 let listed = reduce(vcat, [source_files(category.directory) for category in CATEGORIES];
-        init = ["settings.jl", "Runes2P.jl"])
+        init = ["settings.jl", "dream_options.jl", "Runes2P.jl"])
     files = union(keys(COUNTS), keys(FOREIGN))
     missing_files = setdiff(filter(file -> !startswith(file, ".."), collect(files)), listed)
     isempty(missing_files) ||

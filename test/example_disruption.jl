@@ -151,7 +151,12 @@ function build_initialization(start, electric_field; scheme::Symbol = :tcdf,
         magnetic_field = fill(start["B"], nr))
     (; region, fp, conductivity) = kinetic_terms(grid, prescribed; scheme, compat)
     minus(name) = LinearTerm(name; coefficient = -1)
-    current(; kwargs...) = CurrentMomentTerm(:f, grid; pitch_rule = :cell_center, kwargs...)
+    current_options = if compat === :dream
+        DREAM_OPTIONS.current_moment_term
+    else
+        (pitch_rule = :cell_center,)
+    end
+    current(; kwargs...) = CurrentMomentTerm(:f, grid; current_options..., kwargs...)
     # the ohmic current of f; with DREAM's corrected conductivity, plus E (σ − σ_kinetic)
     ohmic_terms = if superthermal
         (current(), minus(:hot_electron_current_density), minus(:ohmic_current_density))
@@ -473,12 +478,14 @@ function read_dream_state(h5)
     return data
 end
 
+# the collision settings of the case (generate.py:143-146): partial screening, the
+# energy-dependent Coulomb logarithm and, at compat = dream, the bremsstrahlung as a stopping
+# power over DREAM's options
 function collision_settings(compat; mode = :full)
     if compat === :dream
-        return CollisionSettings(; mode, screening = :partial,
-            coulomb_logarithm = :energy_dependent, screening_window = :dream,
-            ion_size_table = :dream, bremsstrahlung = :stopping_power,
-            bremsstrahlung_diffusion = :dream, bremsstrahlung_constant = :dream)
+        return CollisionSettings(; DREAM_OPTIONS.collision_settings..., mode,
+            screening = :partial, coulomb_logarithm = :energy_dependent,
+            bremsstrahlung = :stopping_power)
     else
         return CollisionSettings(; mode, screening = :partial,
             coulomb_logarithm = :energy_dependent)
@@ -519,10 +526,15 @@ function kinetic_terms(
     # the synchrotron loss off at both compat values, as in DREAM's case: generate.py leaves it out
     # of f_hot (DREAM's default, py/DREAM/Settings/Equations/DistributionFunction.py:67) and the
     # case script out of f_re (disruption_kinetic.py:458-464)
+    term_options = if compat === :dream
+        DREAM_OPTIONS.fokker_planck_term
+    else
+        (synchrotron = false, lagged = :ions)
+    end
     function fokker_planck(name, operator)
         FokkerPlanckTerm(
-            name, operator; plasma, settings, synchrotron = false,
-            electric_field = :electric_field, lagged = compat === :dream ? () : :ions)
+            name, operator; term_options..., plasma, settings,
+            electric_field = :electric_field)
     end
     p_upper_boundary = runaway === nothing ? :f_zero : :interface
     fp = fokker_planck(:f, AdvectionDiffusion(grid; scheme, p_upper_boundary))
@@ -596,18 +608,32 @@ function build(start; scheme::Symbol = :tcdf, compat::Symbol = :dream,
         collisions = superthermal ? :superthermal : :full, corrected = !superthermal,
         runaway = re_grid, runaway_scheme)
     minus(name) = LinearTerm(name; coefficient = -1)
-    current(; kwargs...) = CurrentMomentTerm(:f, grid; pitch_rule = :cell_center, kwargs...)
+    # the current of f: DREAM's pitch rule at both compat values
+    current_options = if compat === :dream
+        DREAM_OPTIONS.current_moment_term
+    else
+        (pitch_rule = :cell_center,)
+    end
+    current(; kwargs...) = CurrentMomentTerm(:f, grid; current_options..., kwargs...)
     # the cross sections of the kinetic ionization: DREAM's form and fits for compat = dream,
     # CHIANTI's continued by the Bethe theory for runes2p
-    kinetic = KineticIonizationTerm(COMPOSITION, :f, grid; region,
-        ionization_cross_section_form = compat === :dream ? :dream : :chianti)
+    ionization_options = if compat === :dream
+        DREAM_OPTIONS.kinetic_ionization_term
+    else
+        (ionization_cross_section_form = :chianti,)
+    end
+    kinetic = KineticIonizationTerm(COMPOSITION, :f, grid; region, ionization_options...)
     fluid_ions = (ions = :ion_densities,)
     # the exchange among the ions: DREAM's logarithm with T_e and DREAM's masses for compat =
     # dream, the NRL logarithm and the standard atomic weights for runes2p
-    exchange = compat === :dream ? (ion_coulomb_logarithm = :dream, mass_table = :dream) :
-               NamedTuple()
-    # Gould's relativistic corrections of the bremsstrahlung: DREAM's for compat = dream
-    gould = compat === :dream ? (bremsstrahlung_corrections = :dream,) : NamedTuple()
+    exchange = compat === :dream ? DREAM_OPTIONS.ion_energy_exchange_term : NamedTuple()
+    # the radiation of DREAM's mode at both compat values, with Gould's relativistic
+    # corrections of the bremsstrahlung of DREAM at compat = dream
+    radiation_options = if compat === :dream
+        DREAM_OPTIONS.radiated_power_term
+    else
+        (radiation = :dream,)
+    end
     # no split in the superthermal mode: f holds the electrons down to p = 0, with no thermal
     # bulk to split against
     split = if compat === :dream || superthermal
@@ -676,15 +702,18 @@ function build(start; scheme::Symbol = :tcdf, compat::Symbol = :dream,
     # whose current is e c n_re, and n_re heats the cold electrons by e c E_c n_re
     # (src/Settings/Equations/T_cold.cpp:355-365)
     interface = if runaway
-        MomentumInterfaceTerm(:f, :f_re, fp, fp_re;
-            pitch_mapping = compat === :dream ? :dream : :overlap)
+        interface_options = if compat === :dream
+            DREAM_OPTIONS.momentum_interface_term
+        else
+            (pitch_mapping = :overlap,)
+        end
+        MomentumInterfaceTerm(:f, :f_re, fp, fp_re; interface_options...)
     else
         nothing
     end
     interface_terms = runaway ? (interface,) : ()
     kinetic_re = if runaway
-        (KineticIonizationTerm(COMPOSITION, :f_re, re_grid;
-            ionization_cross_section_form = compat === :dream ? :dream : :chianti),)
+        (KineticIonizationTerm(COMPOSITION, :f_re, re_grid; ionization_options...),)
     else
         ()
     end
@@ -700,7 +729,7 @@ function build(start; scheme::Symbol = :tcdf, compat::Symbol = :dream,
         MomentumBoundaryFluxTerm(:f, fp)
     end
     runaway_current = if runaway
-        CurrentMomentTerm(:f_re, re_grid; pitch_rule = :cell_center)
+        CurrentMomentTerm(:f_re, re_grid; current_options...)
     else
         LinearTerm(:runaway_density;
             coefficient = Constants.ELEMENTARY_CHARGE * Constants.SPEED_OF_LIGHT)
@@ -717,7 +746,7 @@ function build(start; scheme::Symbol = :tcdf, compat::Symbol = :dream,
     heating = [
         "E j_ohm" => ohmic_heating_term(),
         "radiation and binding" => RadiatedPowerTerm(
-            prescribed; radiation = :dream, fluid_ions..., split..., gould...),
+            prescribed; radiation_options..., fluid_ions..., split...),
         "heat diffusion" => HeatTransportTerm(; diffusion = diffusivity),
         runaway_heating,
         "exchange (electrons)" => IonEnergyExchangeTerm(
