@@ -73,6 +73,7 @@ include("solvers/checkpoint.jl")
 include("solvers/progress_log.jl")
 include("solvers/legs.jl")
 include("solvers/time_stepping.jl")
+include("dream_options.jl")
 
 export MomentumGrid, uniform_p_faces, biuniform_p_faces, tanh_p_faces, uniform_xi_faces
 export biuniform_theta_xi_faces
@@ -192,6 +193,7 @@ export CheckpointSettings, StoredState, read_checkpoint, write_checkpoint, read_
        read_output
 export StopCondition, stop_reason, run_status, exit_status
 export ProgressLog
+export DREAM_OPTIONS
 
 public add_local_jacobian!, plasma_columns, lags_in_ode_form, is_local, validate,
        has_plasma_columns, plasma_column_sparsity!, add_plasma_columns!

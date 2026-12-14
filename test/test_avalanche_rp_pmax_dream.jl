@@ -49,10 +49,11 @@ function rp_pmax_run(h5)
         ions = [IonSpecies("D", 1, 1, [density])], electric_field = [field],
         magnetic_field = [B])
     # :relativistic is the constant relativistic logarithm, DREAM's CONSTANT (`coulomb_logarithm`)
-    settings = CollisionSettings(mode = :full, screening = :complete,
-        coulomb_logarithm = :relativistic, bremsstrahlung = :neglect)
-    operator = fokker_planck_operator(
-        g, plasma, settings; scheme = :central, synchrotron = false)  # DREAM's centred interpolation
+    settings = CollisionSettings(; DREAM_OPTIONS.collision_settings..., mode = :full,
+        screening = :complete, coulomb_logarithm = :relativistic)
+    # DREAM's options, with the case's BC_F_0 at p_max (avalanche_kinetic.py:134)
+    operator = fokker_planck_operator(g, plasma, settings;
+        DREAM_OPTIONS.fokker_planck_operator..., p_upper_boundary = :f_zero)
     # the external avalanche reads the temperature and the density as unknowns, so the
     # Fokker-Planck term takes them from the same unknowns, which stay constant
     fp = FokkerPlanckTerm(:f, operator; plasma = PlasmaFromUnknowns(plasma), settings,

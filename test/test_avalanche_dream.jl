@@ -42,11 +42,12 @@ const DREAM_AVALANCHE_KINETIC_DATA = reference_file("dream_avalanche_kinetic.h5"
             cold_electron_temperature = [temperature], cold_electron_density = [density],
             ions = [IonSpecies("D", 1, 1, [density])], electric_field = [field],
             magnetic_field = [read(h5["B"])])
-        settings = CollisionSettings(mode = :full, screening = :complete,
-            coulomb_logarithm = :relativistic, bremsstrahlung = :neglect)
-        operator = fokker_planck_operator(
-            g, plasma, settings; scheme = :central, synchrotron = false)  # DREAM's centred interpolation
-        knockon = KnockOnOperator(g, g, p_cutoff; dream_compatible = true,
+        settings = CollisionSettings(; DREAM_OPTIONS.collision_settings..., mode = :full,
+            screening = :complete, coulomb_logarithm = :relativistic)
+        # DREAM's options, with the case's BC_F_0 at p_max (avalanche_kinetic.py:134)
+        operator = fokker_planck_operator(g, plasma, settings;
+            DREAM_OPTIONS.fokker_planck_operator..., p_upper_boundary = :f_zero)
+        knockon = KnockOnOperator(g, g, p_cutoff; DREAM_OPTIONS.knock_on_operator...,
             primary_pitch_points = 1, table_size = 80)
         layout = UnknownLayout(rad, [KineticUnknown(:hot_tail_distribution, g; scale = 1e12)])
         system = EquationSystem(layout,

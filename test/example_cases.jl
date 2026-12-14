@@ -171,10 +171,9 @@ function runaway_heating_example(; compat::Symbol = :dream,
     # screening are DREAM's and have no effect on fully ionized deuterium. At
     # compat = :runes2p the superthermal mode, since the energy change of the
     # electron-electron operator has no ultra-relativistic form
-    settings = CollisionSettings(;
+    settings = CollisionSettings(; DREAM_OPTIONS.collision_settings...,
         mode = compat === :dream ? :ultra_relativistic : :superthermal,
-        screening = :partial, coulomb_logarithm = :thermal, bremsstrahlung = :neglect,
-        ion_size_table = :dream, screening_window = :dream)
+        screening = :partial, coulomb_logarithm = :thermal)
     # deuterium prescribed and fully ionized (initial_state.py:118); the temperature, the
     # cold density and the field are unknowns
     ions = [IonSpecies("D", 1, 1, fill(deuterium, nr))]
@@ -185,11 +184,10 @@ function runaway_heating_example(; compat::Symbol = :dream,
     # BC_PHI_CONST at p_max and no synchrotron loss, DREAM's default; the field of the
     # unknown. No flux through p = 0 at both compat values, as on DREAM's runaway grid
     # (src/Settings/Equations/f_re.cpp:87, fvm/Equation/AdvectionTerm.cpp:36)
-    operator = fokker_planck_operator(grid, prescribed, settings; synchrotron = false,
-        scheme, p_upper_boundary = :constant_flux, p_zero_boundary = :zero_flux,
-        field_in_coefficients = false)
+    operator = fokker_planck_operator(grid, prescribed, settings;
+        DREAM_OPTIONS.runaway_operator..., scheme, field_in_coefficients = false)
     fokker_planck = FokkerPlanckTerm(:runaway_distribution, operator; plasma, settings,
-        synchrotron = false, electric_field = :electric_field, lagged)
+        DREAM_OPTIONS.fokker_planck_term..., electric_field = :electric_field, lagged)
     heating = runaway_heating_term(compat, fokker_planck, grid, plasma)
     minus(name) = LinearTerm(name; coefficient = -1)
     layout = UnknownLayout(radial,
@@ -203,8 +201,7 @@ function runaway_heating_example(; compat::Symbol = :dream,
     # the ohmic heating, the radiated power and the heating by f_re of DREAM's row
     # (src/Settings/Equations/T_cold.cpp:175-176, 187-190, 341-354), with DREAM's radiation:
     # fully ionized deuterium radiates only bremsstrahlung
-    radiation = RadiatedPowerTerm(prescribed; radiation = :dream,
-        bremsstrahlung_corrections = :dream)
+    radiation = RadiatedPowerTerm(prescribed; DREAM_OPTIONS.radiated_power_term...)
     equations = [
         Equation(:electric_field, Algebraic(),
             PrescribedValueTerm(fill(field, nr)), minus(:electric_field)),

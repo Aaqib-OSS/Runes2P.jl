@@ -8,6 +8,9 @@ Until the first release, every change is listed under "Unreleased", with the sub
 
 ### Added
 
+- `DREAM_OPTIONS` holds the options that give DREAM's behaviour where a default departs from it, groups of keywords, one for each place where they go ([#336](https://github.com/osrep/Runes2P.jl/pull/336)).
+  A run passes each group to its constructor and adds the settings of its case after it.
+  The page "Departures from DREAM" names the group of each departure.
 - With several Julia threads (`julia --threads=N`), the loops over the radii of the kinetic terms run as tasks ([#331](https://github.com/osrep/Runes2P.jl/pull/331)).
   A `FokkerPlanckTerm` applies its operator, rebuilds its coefficients and inserts its plasma columns this way, and a `KineticIonizationTerm` assembles its Jacobian.
   The results equal those of one thread bit for bit.
