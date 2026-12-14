@@ -1,6 +1,7 @@
-# DREAM_OPTIONS: each group names keywords that its constructors take, the cheap constructors
-# accept the groups, and the docs page "Departures from DREAM" names every keyword of a group
-# in the row of that group.
+# DREAM_OPTIONS: each group names keywords that its constructors take, and the cheap
+# constructors accept the groups. The docs page "Departures from DREAM" names every keyword
+# of a group in a row of that group, and each row that names a group holds one of its
+# keywords.
 using Test
 using Runes2P
 
@@ -23,7 +24,8 @@ const GROUP_CONSTRUCTORS = Dict(
     :newton_solver => [NewtonSolver],
     :mkl_pardiso => [MKLPardiso])
 
-# the keywords of the methods of `f`; a keyword that ends in `...` collects the rest
+# the keywords of the methods of `f`; a keyword that ends in `...` collects the rest.
+# Base.kwarg_decl is internal to Julia, so a new release of Julia may change it.
 function keyword_names(f)
     names = Symbol[]
     for m in methods(f)
@@ -41,10 +43,10 @@ value_text(v) = repr(v)
 function departure_rows()
     page = read(joinpath(@__DIR__, "..", "docs", "src", "dream-departures.md"), String)
     first_line = findfirst("| Topic | Runes2P default |", page)
-    table = page[first(first_line):end]
-    table = table[1:(something(findfirst("\n\n", table), length(table):length(table)).start - 1)]
-    lines = split(table, '\n')[3:end]
-    return [strip.(split(line, '|')[2:(end - 1)]) for line in lines]
+    lines = split(page[first(first_line):end], '\n')
+    last_row = something(findfirst(line -> !startswith(line, '|'), lines), length(lines) +
+                                                                           1)
+    return [strip.(split(line, '|')[2:(end - 1)]) for line in lines[3:(last_row - 1)]]
 end
 
 @testset "DREAM's options" begin
@@ -87,6 +89,16 @@ end
                 rows)
             found || @info "no row of the group $group names $option"
             @test found
+        end
+        # the other way: a row that names a group holds a keyword of that group
+        for row in rows, group in keys(DREAM_OPTIONS)
+
+            occursin("`$group`", row[end]) || continue
+            options = ["$name = $(value_text(value))"
+                       for (name, value) in pairs(DREAM_OPTIONS[group])]
+            holds = any(option -> occursin(option, row[end - 1]), options)
+            holds || @info "the row $(row[1]) names $group but none of its keywords"
+            @test holds
         end
     end
 end

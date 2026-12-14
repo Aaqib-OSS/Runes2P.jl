@@ -151,11 +151,8 @@ function build_initialization(start, electric_field; scheme::Symbol = :tcdf,
         magnetic_field = fill(start["B"], nr))
     (; region, fp, conductivity) = kinetic_terms(grid, prescribed; scheme, compat)
     minus(name) = LinearTerm(name; coefficient = -1)
-    current_options = if compat === :dream
-        DREAM_OPTIONS.current_moment_term
-    else
-        (pitch_rule = :cell_center,)
-    end
+    # the current of f: DREAM's pitch rule at both compat values
+    current_options = DREAM_OPTIONS.current_moment_term
     current(; kwargs...) = CurrentMomentTerm(:f, grid; current_options..., kwargs...)
     # the ohmic current of f; with DREAM's corrected conductivity, plus E (σ − σ_kinetic)
     ohmic_terms = if superthermal
@@ -526,8 +523,10 @@ function kinetic_terms(
     # the synchrotron loss off at both compat values, as in DREAM's case: generate.py leaves it out
     # of f_hot (DREAM's default, py/DREAM/Settings/Equations/DistributionFunction.py:67) and the
     # case script out of f_re (disruption_kinetic.py:458-464)
+    # the plasma of the iterate at compat = dream: the case's nonlinear solver
+    # (generate.py:273), a choice of the case
     term_options = if compat === :dream
-        DREAM_OPTIONS.fokker_planck_term
+        (; DREAM_OPTIONS.fokker_planck_term..., lagged = ())
     else
         (synchrotron = false, lagged = :ions)
     end
@@ -609,11 +608,7 @@ function build(start; scheme::Symbol = :tcdf, compat::Symbol = :dream,
         runaway = re_grid, runaway_scheme)
     minus(name) = LinearTerm(name; coefficient = -1)
     # the current of f: DREAM's pitch rule at both compat values
-    current_options = if compat === :dream
-        DREAM_OPTIONS.current_moment_term
-    else
-        (pitch_rule = :cell_center,)
-    end
+    current_options = DREAM_OPTIONS.current_moment_term
     current(; kwargs...) = CurrentMomentTerm(:f, grid; current_options..., kwargs...)
     # the cross sections of the kinetic ionization: DREAM's form and fits for compat = dream,
     # CHIANTI's continued by the Bethe theory for runes2p
