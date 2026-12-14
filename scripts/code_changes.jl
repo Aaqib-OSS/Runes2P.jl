@@ -31,9 +31,10 @@
 const DOCSTRINGS_READ_BY_TESTS = ["src/physics/ionization_chianti_fits.jl"]
 
 # the files of the documentation that a test reads: test_layout.jl checks the table of units
-# of docs/src/model/unknowns.md against DEFAULT_UNKNOWN_UNITS. A new test that reads a page
+# of docs/src/model/unknowns.md against DEFAULT_UNKNOWN_UNITS, and test_dream_options.jl the
+# table of docs/src/dream-departures.md against DREAM_OPTIONS. A new test that reads a page
 # adds it here (test/README.md).
-const DOCS_READ_BY_TESTS = ["docs/src/model/unknowns.md"]
+const DOCS_READ_BY_TESTS = ["docs/src/model/unknowns.md", "docs/src/dream-departures.md"]
 
 # the expression without its plain docstrings and line numbers; a docstring is the macro call
 # `Core.@doc` (or `@doc`) with the string and the documented expression

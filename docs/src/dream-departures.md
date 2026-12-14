@@ -11,11 +11,14 @@ The page [Comparison with DREAM](dream-comparison.md) gives the features of DREA
 ## Defaults that differ
 
 Each row names the default of Runes2P and the option that gives DREAM's behaviour.
-[`DREAM_OPTIONS`](@ref) holds these options in one place, a group of keywords per constructor, and the last column names the group of each row.
-A run takes DREAM's behaviour by passing each group to its constructor, and adds the settings of its case after it.
-Two rows are a choice of a term instead of a keyword, and the floor of a temperature has no group.
 The reasons of the defaults that are choices of this package are on [Choices of this package](choices.md).
 A cell that ends with "(note)" has a note under its table, which gives the detail.
+
+[`DREAM_OPTIONS`](@ref) holds these options in one place, as groups of keywords.
+The last column names the group of each row.
+A run takes DREAM's behaviour by passing each group where its options go, and adds the settings of its case after the group.
+Two rows are a choice of a term instead of a keyword.
+The floor of a temperature is set where the plasma is built, so it has no group.
 
 | Topic | Runes2P default | DREAM | Option for DREAM's behaviour | Group of [`DREAM_OPTIONS`](@ref) |
 |---|---|---|---|---|
@@ -30,7 +33,7 @@ A cell that ends with "(note)" has a note under its table, which gives the detai
 | knock-on pitch | integrated over the cell pair, primary averaged over its cell | both at the cell centres | `dream_compatible = true` of [`KnockOnOperator`](@ref) | `knock_on_operator` |
 | current of a distribution | ``f`` linear across a pitch cell | ``f`` constant over a pitch cell | `pitch_rule = :cell_center` | `current_moment_term` |
 | flux between the two grids | by the overlap cells of the pitch grids | interpolated in pitch | `pitch_mapping = :dream` | `momentum_interface_term` |
-| flux through ``p = 0`` on a runaway grid from ``p = 0`` | `p_zero_boundary = :outflow` of [`fokker_planck_operator`](@ref) (note) | none | `p_zero_boundary = :zero_flux`, set by the caller | `runaway_operator` |
+| flux through ``p = 0`` on a runaway grid from ``p = 0`` | `p_zero_boundary = :outflow` of [`fokker_planck_operator`](@ref) (note) | none | `p_zero_boundary = :zero_flux`, for a grid from ``p = 0`` only | `runaway_operator` |
 | Rechester–Rosenbluth coefficient ``D = \pi q R_0 v_\parallel (\delta B/B)^2`` | safety factor and major radius as inputs | ``q = 1`` and ``R_0 = 1`` m in a cylinder | `safety_factor = 1.0`, `major_radius = 1.0` | `rechester_rosenbluth` |
 | heating of the cold electrons by a runaway grid | [`free_electron_energy_transfer_term`](@ref) (note) | the moment ``m_e c\, v p\, \nu_s f`` at the cell centres | [`FrictionEnergyTransferTerm`](@ref) in place of the default | none: a choice of term |
 | radiated power of the ions | line and recombination radiation, the binding energy of ionization and recombination | line radiation, the ionization loss and Gould's bremsstrahlung | `radiation = :dream` of [`RadiatedPowerTerm`](@ref), with `bremsstrahlung_corrections = :dream` for DREAM's corrections | `radiated_power_term` |
@@ -43,7 +46,7 @@ A cell that ends with "(note)" has a note under its table, which gives the detai
 | Newton matrix of a linear system | assembled and factorized once per step | every iteration | `reuse_linear_matrix = false` of [`NewtonSolver`](@ref) | `newton_solver` |
 | negative entries of a kinetic unknown at convergence | one more Newton iteration for the schemes of [`POLISHED_SCHEMES`](@ref) | none | `polish_negatives = false` of [`NewtonSolver`](@ref) | `newton_solver` |
 | iterative refinement of MKL PARDISO | none, `refinement_steps = 0` of [`MKLPardiso`](@ref) | up to 10 steps per solve (`fvm/Solvers/MIMKL.cpp`) | `MKLPardiso(refinement_steps = 10)` | `mkl_pardiso` |
-| floor of a temperature unknown | [`DEFAULT_TEMPERATURE_FLOOR`](@ref) ([`fluid_temperature_floors`](@ref)) | damped towards zero | a lower floor of [`PlasmaFromUnknowns`](@ref) or a [`LowerLimit`](@ref) | none |
+| floor of a temperature unknown | [`DEFAULT_TEMPERATURE_FLOOR`](@ref) ([`fluid_temperature_floors`](@ref)) | damped towards zero | a lower floor of [`PlasmaFromUnknowns`](@ref) or a [`LowerLimit`](@ref) | none: set where the plasma is built |
 
 The sources of the values of Runes2P in the table are these.
 

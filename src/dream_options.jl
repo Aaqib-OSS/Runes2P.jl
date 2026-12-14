@@ -5,73 +5,75 @@
     DREAM_OPTIONS
 
 The options that give DREAM's behaviour where a default of Runes2P departs from it: a named
-tuple with one named tuple of keywords per constructor. A run takes DREAM's behaviour by
-passing each group to its constructor, for example
+tuple of groups, each a named tuple of the keywords for one place where they go. A run
+takes DREAM's behaviour by passing each group there, for example
 
 ```julia
 settings = CollisionSettings(; DREAM_OPTIONS.collision_settings..., mode = :full)
 term = FokkerPlanckTerm(:f, operator; DREAM_OPTIONS.fokker_planck_term..., settings)
 ```
 
-A keyword after the group overrides the value of the group. The groups hold DREAM's fixed
-behaviour and the defaults of DREAM's Python interface (`py/DREAM/Settings/`). A value that a
-DREAM case sets for itself, such as its scheme or its threshold of the hot region, is not
-in a group: the caller adds it as a keyword after the group.
+A keyword after the group overrides the value of the group.
 
-| Group | Constructor | Keywords |
+The groups hold two kinds of option. The first is behaviour that DREAM's code fixes, with no
+setting in DREAM. The second is the defaults of DREAM's Python interface
+(`py/DREAM/Settings/`). A value that a DREAM case sets for itself is in no group, such as
+its advection scheme or its threshold of the hot region (`setHotRegionThreshold`). The
+caller adds such a value as a keyword after the group.
+
+| Group | Passed to | Keywords | Used by the comparisons with DREAM |
+|---|---|---|---|
+| `collision_settings` | [`CollisionSettings`](@ref) | `bremsstrahlung = :neglect`, `bremsstrahlung_diffusion = :dream`, `bremsstrahlung_constant = :dream`, `ion_size_table = :dream`, `screening_window = :dream` | yes |
+| `fokker_planck_operator` | [`fokker_planck_operator`](@ref) of a hot-tail grid, or of a runaway grid above one | `scheme = :central`, `p_upper_boundary = :constant_flux`, `synchrotron = false` | no |
+| `runaway_operator` | [`fokker_planck_operator`](@ref) of a runaway grid from `p = 0` | `scheme = :central`, `p_upper_boundary = :constant_flux`, `p_zero_boundary = :zero_flux`, `synchrotron = false` | no |
+| `fokker_planck_term` | [`FokkerPlanckTerm`](@ref) | `synchrotron = false`, `lagged = ()` | yes |
+| `knock_on_operator` | [`KnockOnOperator`](@ref) | `dream_compatible = true` | no |
+| `current_moment_term` | [`CurrentMomentTerm`](@ref) | `pitch_rule = :cell_center` | yes |
+| `momentum_interface_term` | [`MomentumInterfaceTerm`](@ref) | `pitch_mapping = :dream` | yes |
+| `rechester_rosenbluth` | [`add_rechester_rosenbluth_diffusion!`](@ref), [`RechesterRosenbluthUpdate`](@ref), [`HeatTransportTerm`](@ref) | `safety_factor = 1.0`, `major_radius = 1.0` (m) | no |
+| `radiated_power_term` | [`RadiatedPowerTerm`](@ref) | `radiation = :dream`, `bremsstrahlung_corrections = :dream` | yes |
+| `kinetic_ionization_term` | [`KineticIonizationTerm`](@ref) | `ionization_cross_section_form = :dream` | yes |
+| `ion_energy_exchange_term` | [`IonEnergyExchangeTerm`](@ref) | `ion_coulomb_logarithm = :dream`, `mass_table = :dream` | yes |
+| `newton_solver` | [`NewtonSolver`](@ref) | `reuse_linear_matrix = false`, `polish_negatives = false` | no |
+| `mkl_pardiso` | [`MKLPardiso`](@ref) | `refinement_steps = 10` | no |
+
+The last column says whether the comparison tests with DREAM build their systems with the
+group. The docs page [Defaults that differ](@ref) gives the default of Runes2P, DREAM's
+behaviour and its source for each keyword. The defaults of DREAM's Python interface in the
+groups are these:
+
+| Keyword | DREAM's setting | Source |
 |---|---|---|
-| `collision_settings` | [`CollisionSettings`](@ref) | `bremsstrahlung = :neglect`, `bremsstrahlung_diffusion = :dream`, `bremsstrahlung_constant = :dream`, `ion_size_table = :dream`, `screening_window = :dream` |
-| `fokker_planck_operator` | [`fokker_planck_operator`](@ref) of the hot-tail grid | `scheme = :central`, `p_upper_boundary = :constant_flux`, `synchrotron = false` |
-| `runaway_operator` | [`fokker_planck_operator`](@ref) of a runaway grid | `scheme = :central`, `p_upper_boundary = :constant_flux`, `p_zero_boundary = :zero_flux`, `synchrotron = false` |
-| `fokker_planck_term` | [`FokkerPlanckTerm`](@ref) | `synchrotron = false`, `lagged = ()` |
-| `knock_on_operator` | [`KnockOnOperator`](@ref) | `dream_compatible = true` |
-| `current_moment_term` | [`CurrentMomentTerm`](@ref) | `pitch_rule = :cell_center` |
-| `momentum_interface_term` | [`MomentumInterfaceTerm`](@ref) | `pitch_mapping = :dream` |
-| `rechester_rosenbluth` | [`add_rechester_rosenbluth_diffusion!`](@ref), [`RechesterRosenbluthUpdate`](@ref), [`HeatTransportTerm`](@ref) | `safety_factor = 1.0`, `major_radius = 1.0` |
-| `radiated_power_term` | [`RadiatedPowerTerm`](@ref) | `radiation = :dream`, `bremsstrahlung_corrections = :dream` |
-| `kinetic_ionization_term` | [`KineticIonizationTerm`](@ref) | `ionization_cross_section_form = :dream` |
-| `ion_energy_exchange_term` | [`IonEnergyExchangeTerm`](@ref) | `ion_coulomb_logarithm = :dream`, `mass_table = :dream` |
-| `newton_solver` | [`NewtonSolver`](@ref) | `reuse_linear_matrix = false`, `polish_negatives = false` |
-| `mkl_pardiso` | [`MKLPardiso`](@ref) | `refinement_steps = 10` |
+| `scheme = :central` | `AD_INTERP_CENTRED` | `DistributionFunction` (`py/DREAM/Settings/Equations/DistributionFunction.py`) |
+| `p_upper_boundary = :constant_flux` | `BC_PHI_CONST` | `DistributionFunction` |
+| `synchrotron = false` | `SYNCHROTRON_MODE_NEGLECT` | `DistributionFunction` |
+| `bremsstrahlung = :neglect` | `BREMSSTRAHLUNG_MODE_NEGLECT` | `CollisionHandler` (`py/DREAM/Settings/CollisionHandler.py`) |
 
-The docs page *Departures from DREAM* gives the default of Runes2P, DREAM's behaviour and
-its source for each keyword. The defaults of DREAM's Python interface in the groups are
-these:
+DREAM's `f_re` on a grid from `p = 0` has no flux through `p = 0`
+(`src/Settings/Equations/f_re.cpp`, `fvm/Equation/AdvectionTerm.cpp`), which
+`p_zero_boundary = :zero_flux` of `runaway_operator` gives. That keyword throws an
+`ArgumentError` on a grid that does not start at `p = 0`. A runaway grid above a hot-tail
+grid therefore takes the group `fokker_planck_operator`, with `p_lower_boundary = :interface`
+after it.
 
-- `scheme = :central`, DREAM's `AD_INTERP_CENTRED`, and `p_upper_boundary = :constant_flux`,
-  DREAM's `BC_PHI_CONST`, the defaults of `DistributionFunction`
-  (`py/DREAM/Settings/Equations/DistributionFunction.py`).
-- `synchrotron = false`, DREAM's `SYNCHROTRON_MODE_NEGLECT`, the default of the same class.
-- `bremsstrahlung = :neglect`, DREAM's `BREMSSTRAHLUNG_MODE_NEGLECT`, the default of
-  `CollisionHandler` (`py/DREAM/Settings/CollisionHandler.py`).
+Both [`fokker_planck_operator`](@ref) and [`FokkerPlanckTerm`](@ref) take `synchrotron`. A
+run passes `false` to both, so that the loss stays off in the operator and in the term.
 
-`runaway_operator` holds `p_zero_boundary = :zero_flux` for a runaway grid that starts at
-`p = 0`, where DREAM's `f_re` has no flux through `p = 0` (`src/Settings/Equations/f_re.cpp`,
-`fvm/Equation/AdvectionTerm.cpp`). A runaway grid above a hot-tail grid takes
-`p_lower_boundary = :interface` instead, so it leaves that group out or overrides the
-keywords it does not take.
-
-`fokker_planck_operator` and `runaway_operator` also hold `synchrotron = false`, since
-[`fokker_planck_operator`](@ref) takes the keyword as well as [`FokkerPlanckTerm`](@ref).
-
-Three behaviours of DREAM are a choice of a term, not a keyword, and no group holds them:
+DREAM's behaviour in three places is a choice of a term or a row, not a keyword, so no group
+holds it:
 
 - The heating of the cold electrons by a runaway grid is [`FrictionEnergyTransferTerm`](@ref)
   in place of [`free_electron_energy_transfer_term`](@ref).
 - The fluid ionization next to a kinetic ionization is [`IonRateTerm`](@ref) without
   `kinetic_ionization`.
-- The energy of the cold electrons is the row of [`thermal_energy_equation`](@ref): the radial
-  transport of a distribution does not enter it, as in DREAM, whose fully kinetic mode has no
-  total energy of the electrons.
+- The energy of the cold electrons is the row of [`thermal_energy_equation`](@ref), which
+  the radial transport of a distribution does not enter. DREAM's fully kinetic mode has no
+  total energy of the electrons ([`total_energy_equation`](@ref)).
 
-The floor of a temperature unknown ([`DEFAULT_TEMPERATURE_FLOOR`](@ref)) and the behaviours
-of the section "Behaviour without an option for DREAM's" of that page have no option for
-DREAM's behaviour, so no group holds them.
-
-The comparison tests with DREAM build their systems with the groups `collision_settings`,
-`fokker_planck_term`, `momentum_interface_term`, `current_moment_term`,
-`radiated_power_term`, `kinetic_ionization_term` and `ion_energy_exchange_term`. No
-comparison with DREAM runs with the groups `newton_solver` and `mkl_pardiso`.
+The floor of a temperature unknown is set where the plasma is built, by a floor of
+[`PlasmaFromUnknowns`](@ref) or a [`LowerLimit`](@ref), so no group holds it. The behaviours
+of the section [Behaviour without an option for DREAM's](@ref) of the same docs page have
+no option at all.
 """
 const DREAM_OPTIONS = (
     collision_settings = (bremsstrahlung = :neglect, bremsstrahlung_diffusion = :dream,
