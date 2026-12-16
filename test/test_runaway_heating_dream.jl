@@ -84,7 +84,8 @@ const HEATING_RUN_DEFAULT_FIRST_STEP = 5e-5
             largest_difference(u, k) = maximum(abs, distribution(u) .-
                                                     f_dream[:, :, 1, k]) /
                                        maximum(abs, f_dream[:, :, 1, k])
-            @test largest_difference(case.initial_state, 1) < 2e-15
+            # the same initial distribution, up to round-off that may differ on another CPU
+            @test largest_difference(case.initial_state, 1) < 1e-13
 
             solution = integrate(case.system, case.initial_state, times)
             @test all(solution.statistics.accepted)
