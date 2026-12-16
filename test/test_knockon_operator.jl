@@ -60,7 +60,8 @@ end
                 for n in axes(C_dream, 4)
                     C = zeros(size(g))
                     apply!(C, op, f[:, :, :, n], n_tot[:, n])
-                    # the sums over columns and BLAS order the round-off by CPU
+                    # 2.6e-14 measured, value by value. The round-off depends on the order of
+                    # the sums, which another CPU or BLAS may change
                     @test max_rel_diff(C_dream[:, :, :, n], C) < 1e-12
                 end
             end
