@@ -47,9 +47,9 @@ const HEATING_RUN_REPLAY = 1e-7
 const HEATING_RUN_DISTRIBUTION = 1e-5
 # 2.4e-16 without the flux through p = 0, round-off
 const HEATING_RUN_FIRST_STEP = 1e-13
-# a budget of the run itself, not a comparison with DREAM: the change of the density of f_re,
-# 4.0e-16 (compat = dream) and 6.0e-16 (compat = runes2p) of the density at the start,
-# round-off
+# a budget of the run itself: the change of the density of f_re in a step and over the run.
+# Measured over the run: 4.0e-16 (compat = dream) and 6.0e-16 (compat = runes2p) of the density
+# at the start, round-off
 const HEATING_RUN_DENSITY = 1e-14
 # with the operator's default flux through p = 0 the first step departs from DREAM's by
 # 1.06e-4 of the largest value and loses 1.55e-4 of the density: at least half of each
